@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Damar Yolu: Dolaşım Sistemi Oyunu</title>
+<style>
+:root{--bg:#E4EFF1;--card:#fff;--ink:#17263F;--soft:#51617A;--line:#BFD0D6;--red:#CF2F3F;--redl:#FBE3E3;--blue:#2A63AE;--bluel:#E0EAF8;--p1:#F4B000;--p1l:#FFF3CC;--p2:#1E8C6A;--p2l:#D8F1E7;--ok:#1B7F4B;--dur:.2s}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:500 17px/1.4 "Nunito","Segoe UI",ui-rounded,system-ui,"Trebuchet MS",sans-serif;min-height:100vh;min-height:100dvh}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{line-height:1.12;text-wrap:balance}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:4px solid #7A3FF2;outline-offset:2px}
+svg{display:block}
+.btn{border:0;border-radius:14px;background:var(--red);color:#fff;font-weight:800;padding:13px 26px;font-size:19px}
+.btn:hover{background:#B02432}
+.btn.alt{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+.btn.alt:hover{background:#F2F7F8}
+
+/* başlangıç */
+#start{max-width:1120px;margin:auto;padding:32px 24px;display:grid;grid-template-columns:1fr 1.15fr;gap:44px;align-items:center;min-height:100vh}
+#start h1{font-size:clamp(42px,6vw,76px);font-weight:900;letter-spacing:-.025em}
+#start .lead{font-size:20px;color:var(--soft);margin-top:12px;max-width:32ch}
+.heroheart{width:min(330px,72%);margin:0 0 18px -8px}
+.beat{transform-box:fill-box;transform-origin:center;animation:beat 1s infinite}
+@keyframes beat{0%,45%,100%{transform:scale(1)}15%{transform:scale(1.06)}30%{transform:scale(1.01)}}
+.setup{background:var(--card);border-radius:26px;padding:28px}
+.setup fieldset{border:0;padding:0;margin:0 0 22px;min-width:0}
+.setup legend{font-weight:900;font-size:20px;padding:0;margin-bottom:10px}
+.opts{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+.opt{position:relative;display:block;cursor:pointer}
+.opt input{position:absolute;opacity:0;inset:0}
+.opt span{display:block;height:100%;border-radius:14px;padding:12px 15px;box-shadow:inset 0 0 0 2px var(--line)}
+.opt b{display:block;font-size:18px}
+.opt small{font-size:15px;color:var(--soft)}
+.opt input:checked+span{box-shadow:inset 0 0 0 4px var(--red);background:var(--redl)}
+.opt input:focus-visible+span{outline:4px solid #7A3FF2;outline-offset:2px}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.names label{font-size:15px;font-weight:700}
+.names input{width:100%;margin-top:4px;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}
+.names .n1 input{border-color:var(--p1)}.names .n2 input{border-color:var(--p2)}
+
+/* oyun */
+#game{padding:12px 20px 20px;max-width:1500px;margin:auto}
+header{display:flex;align-items:center;gap:14px}
+.track{flex:1;min-width:0;height:44px;position:relative}
+.track .tube{position:absolute;left:0;right:0;top:12px;height:20px;border-radius:10px;background:#F3C6C8;box-shadow:inset 0 0 0 3px #DD8D93}
+.track .fill{position:absolute;left:0;top:12px;height:20px;border-radius:10px;background:var(--red);transition:width .7s}
+.track i{position:absolute;top:19px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#fff}
+.track i.lv{top:7px;width:5px;height:30px;border-radius:3px;margin-left:-2px;background:var(--ink)}
+.track .cell{position:absolute;top:3px;width:38px;height:38px;margin-left:-19px;transition:left .7s}
+.tool{border:0;border-radius:12px;background:#fff;min-width:46px;height:46px;padding:0 12px;font-weight:800;display:grid;place-items:center;white-space:nowrap}
+.tool:hover{background:#F2F7F8}
+#time{font-variant-numeric:tabular-nums;font-size:21px;gap:8px;grid-auto-flow:column}
+#time.low{background:var(--red);color:#fff}
+.titlebar{margin:10px 0 12px;display:flex;gap:6px 16px;align-items:baseline;flex-wrap:wrap}
+.titlebar h2{font-size:27px;font-weight:900}
+.titlebar p{font-size:18px;color:var(--soft)}
+.lvl{font-weight:900;color:var(--red);font-size:18px}
+.play{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px;align-items:start}
+.dock{display:flex;flex-direction:column;gap:10px;position:sticky;top:10px}
+.players{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.pl{border-radius:14px;padding:8px 12px;background:#fff;display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0;opacity:.62}
+.pl b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl strong{font-size:23px;font-variant-numeric:tabular-nums}
+.pl.on{opacity:1}.pl.a.on{background:var(--p1)}.pl.b.on{background:var(--p2);color:#fff}
+.fb{border-radius:14px;padding:11px 14px;background:#fff;font-size:16px;line-height:1.35;min-height:82px}
+.fb b{display:block;font-size:17px}
+.fb.good{background:#DDF3E6}.fb.good b{color:#12633A}
+.fb.bad{background:#FFE6C9}.fb.bad b{color:#8A4100}
+.tray{display:flex;flex-direction:column;gap:7px}
+.chip{border:0;text-align:left;background:var(--ink);color:#fff;border-radius:13px;padding:9px 14px;font-weight:700;font-size:16.5px;line-height:1.25;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;display:flex;align-items:center;gap:10px}
+.chip:hover{background:#263B60}
+.chip svg{width:52px;height:39px;flex:none;background:#fff;border-radius:8px;pointer-events:none}
+.chip.sel{background:#5B2BC9}
+.chip.lift{opacity:.25}
+.chip.glow{box-shadow:0 0 0 4px #F4B000}
+.chip.ghost{position:fixed;z-index:50;margin:0;pointer-events:none;box-shadow:0 14px 26px #17263f55;transform:rotate(-2deg);opacity:1;cursor:grabbing}
+.tool:disabled{opacity:.5;cursor:default}
+.more{font-size:15px;font-weight:700;color:var(--soft)}
+@media(min-width:861px){.tray .chip:nth-child(n+7){display:none}}
+.tgt{transition:background var(--dur),box-shadow var(--dur)}
+.tgt.over{box-shadow:0 0 0 5px #7A3FF2!important}
+.tgt.glow{box-shadow:0 0 0 5px #F4B000!important}
+.tgt.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.pcard{background:#fff;border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px;text-align:center}
+.pcard svg{width:100%;height:clamp(96px,19vh,170px)}
+.pcard p{font-size:16px;color:var(--soft);font-weight:700}
+.pcard.case{text-align:left;padding:16px;gap:12px;min-height:clamp(170px,35vh,290px)}
+.pcard.case p{color:var(--ink);font-size:18px;font-weight:600;flex:1}
+.slot{border:3px dashed #8FA6B0;border-radius:12px;min-height:46px;display:grid;place-items:center;font-weight:800;padding:4px 8px;background:#F4F9FA;line-height:1.15;text-align:center}
+.done .slot,.slot.done{border-style:solid;border-color:var(--ok);background:#DDF3E6;color:#0E5431}
+.by1{box-shadow:inset 7px 0 0 var(--p1)}.by2{box-shadow:inset 7px 0 0 var(--p2)}.slot.by1,.slot.by2{padding-left:12px!important}
+.bins{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:14px}
+.bin{background:#fff;border-radius:20px;padding:14px;min-height:clamp(330px,68vh,640px);display:flex;flex-direction:column;gap:8px}
+.bin .head{text-align:center}
+.bin .head svg{width:100%;height:clamp(90px,19vh,160px)}
+.bin h3{font-size:21px;font-weight:900;margin-top:6px}
+.bin .in{background:#DDF3E6;color:#0E5431;border-radius:11px;padding:8px 11px 8px 16px;font-size:16px;font-weight:700;line-height:1.25}
+.bin .cnt{margin-top:auto;font-size:15px;color:var(--soft);font-weight:700;text-align:center}
+.diagram{position:relative;background:#fff;border-radius:20px;overflow:hidden;width:min(100%,calc((100vh - 150px)*1.429));min-width:min(100%,520px);margin:auto}
+.diagram>svg{width:100%;height:auto}
+.diagram .slot{position:absolute;transform:translate(-50%,-50%);width:20.5%;font-size:clamp(10px,1.25vw,16px);padding:3px 5px;min-height:48px}
+.diagram .slot.shake{animation:none;background:#FFD9B0}
+
+/* pencere */
+#modal{position:fixed;inset:0;background:#17263fb8;display:grid;place-items:center;padding:18px;z-index:60;overflow:auto}
+.box{background:#fff;border-radius:26px;padding:30px;width:min(640px,100%);max-height:92vh;overflow:auto}
+.box h2{font-size:33px;font-weight:900}
+.box>p{margin-top:10px;font-size:19px}
+.key{background:var(--bluel);border-radius:16px;padding:14px 18px;margin-top:16px;font-size:19px}
+.key b{display:block;color:var(--blue)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.stars{display:flex;gap:6px;margin-bottom:12px}.stars svg{width:56px;height:56px}
+.final{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:12px;margin-top:16px}
+.final div{border-radius:16px;padding:14px 18px;background:var(--p1l)}
+.final div+div{background:var(--p2l)}
+.final strong{display:block;font-size:38px;line-height:1.1}
+.tbl{width:100%;border-collapse:collapse;margin-top:8px;font-size:16px}
+.tbl td{padding:6px 0;border-bottom:1px solid var(--line)}.tbl td:last-child{text-align:right;font-weight:800;white-space:nowrap}
+.box h3{margin-top:22px;font-size:20px;font-weight:900}
+.miss{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:7px;font-size:16px}
+.miss li{background:#FFF1DF;border-radius:11px;padding:8px 12px}
+.miss b{display:block}
+
+@media(max-width:860px){
+ #start{grid-template-columns:1fr;padding:18px 16px;gap:20px}
+ .heroheart{width:150px;margin-bottom:6px}
+ .setup{padding:20px}
+ #game{padding:8px 12px 0}
+ header{flex-wrap:wrap;gap:8px}.track{order:5;flex-basis:100%}#time{margin-right:auto}
+ .titlebar h2{font-size:22px}.titlebar p{font-size:16px}
+ .play{display:flex;flex-direction:column;align-items:stretch}
+ .board{order:1}
+ .dock{order:2;top:auto;bottom:0;background:var(--bg);margin:0 -12px;padding:8px 12px 12px;gap:7px;z-index:5;box-shadow:0 -2px 0 var(--line)}
+ .fb{min-height:0;font-size:15px;padding:8px 12px}.fb b{font-size:15.5px}
+ .pl{padding:4px 12px}.pl strong{font-size:19px}
+ .tray{flex-direction:row;overflow-x:auto;padding:4px 4px 6px;order:3}
+ .chip{touch-action:pan-x;flex:0 0 auto;max-width:210px;font-size:15px}
+ .more{display:none}.tool{padding:0 10px;font-size:15px}
+ .cards{grid-template-columns:1fr 1fr}
+ .pcard svg{height:92px}
+ .pcard.case{min-height:0;padding:12px}.pcard.case p{font-size:15.5px}
+ .bins{grid-auto-flow:row;gap:10px}
+ .bin{min-height:0}.bin .head{display:flex;align-items:center;gap:12px}.bin .head svg{width:92px;height:66px;flex:none}
+ .diagram .slot{min-height:34px;width:24%;font-size:10px;line-height:1.05;padding:2px;border-width:2px}
+}
+@media(max-width:480px){.opts,.names{grid-template-columns:1fr}.box{padding:22px}.box h2{font-size:27px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="start">
+  <div>
+    <div class="heroheart" id="hero"></div>
+    <h1>Damar Yolu</h1>
+    <p class="lead">Parçaları doğru yere sürükle, kanın vücuttaki yolculuğunu tamamla.</p>
+  </div>
+  <form class="setup" id="setup">
+    <fieldset><legend>Kaç kişi oynayacak?</legend>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="n" value="1" checked><span><b>1 kişilik</b><small>Kendi puanını yükselt</small></span></label>
+        <label class="opt"><input type="radio" name="n" value="2"><span><b>2 kişilik</b><small>Her hamlede sıra değişir</small></span></label>
+      </div>
+    </fieldset>
+    <fieldset><legend>Oyuncu adı</legend>
+      <div class="names">
+        <label class="n1">1. oyuncu<input id="n1" maxlength="14" autocomplete="off" placeholder="1. oyuncu"></label>
+        <label class="n2" id="n2wrap" hidden>2. oyuncu<input id="n2" maxlength="14" autocomplete="off" placeholder="2. oyuncu"></label>
+      </div>
+    </fieldset>
+    <fieldset><legend>Hangi seviye?</legend>
+      <div class="opts" id="lvopts"></div>
+    </fieldset>
+    <button class="btn" type="submit">Oyuna başla</button>
+  </form>
+</main>
+
+<div id="game" hidden>
+  <header>
+    <button class="tool" id="home" type="button">Çıkış</button>
+    <div class="track" id="track" aria-hidden="true"></div>
+    <button class="tool" id="time" type="button"></button>
+    <button class="tool" id="hint" type="button"></button>
+    <button class="tool" id="snd" type="button" aria-pressed="true">Ses açık</button>
+  </header>
+  <div class="titlebar"><span class="lvl" id="lvl"></span><h2 id="ttl"></h2><p id="ins"></p></div>
+  <div class="play">
+    <aside class="dock">
+      <div class="players" id="players"></div>
+      <div class="fb" id="fb" aria-live="polite"></div>
+      <div class="tray" id="tray"></div>
+      <p class="more" id="more"></p>
+    </aside>
+    <section class="board" id="board"></section>
+  </div>
+</div>
+<div id="modal" role="dialog" aria-modal="true" hidden></div>
+
+<script>
+"use strict";
+/* ================= GÖRSELLER ================= */
+const S=(b,v="0 0 160 110")=>`<svg viewBox="${v}" aria-hidden="true">${b}</svg>`;
+const rbc=(x,y,r,a=0)=>`<g transform="translate(${x} ${y}) rotate(${a})"><ellipse rx="${r}" ry="${r*.8}" fill="#CF2F3F"/><ellipse rx="${r*.5}" ry="${r*.36}" fill="#A51F2E"/><path d="M${-r*.7} ${-r*.25}Q${-r*.4} ${-r*.65} ${r*.1} ${-r*.65}" stroke="#F28C93" stroke-width="${r*.12}" fill="none" stroke-linecap="round"/></g>`;
+const heartArt=`<g>
+<path d="M52 44V12" stroke="#1D4A87" stroke-width="17"/><path d="M52 46V10" stroke="#3F7CCB" stroke-width="11"/>
+<path d="M78 46V24Q78 12 91 12T104 24V34" stroke="#94192A" stroke-width="18" fill="none"/><path d="M78 48V24Q78 12 91 12T104 24V34" stroke="#E4495A" stroke-width="12" fill="none"/>
+<path d="M66 50Q70 34 92 34L118 28" stroke="#1D4A87" stroke-width="15" fill="none"/><path d="M66 52Q70 34 92 34L119 28" stroke="#3F7CCB" stroke-width="9.5" fill="none"/>
+<path d="M42 48C52 34 70 40 78 45C90 36 116 36 120 56C125 80 104 98 91 105C66 99 30 78 42 48Z" fill="#CF2F3F"/>
+<path d="M78 45C90 36 116 36 120 56C125 80 104 98 91 105C97 82 92 60 78 45Z" fill="#B32233"/>
+<path d="M50 56Q56 47 66 49" stroke="#F59AA0" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path d="M80 50Q92 66 91 98M92 70Q104 70 110 62M88 62Q74 66 66 76" stroke="#F4B94A" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>`;
+const tube=(dark,mid,light,wall,arrow)=>`<path d="M30 30H128V84H30Z" fill="${mid}"/><path d="M30 30H128V42H30Z" fill="${light}"/><path d="M30 72H128V84H30Z" fill="${dark}"/>
+<ellipse cx="30" cy="57" rx="17" ry="27" fill="${dark}"/><ellipse cx="128" cy="57" rx="17" ry="27" fill="${light}"/><ellipse cx="128" cy="57" rx="${17-wall*.7}" ry="${27-wall}" fill="#7C1220"/>${arrow}`;
+const arr=(d,c)=>`<path d="${d}" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+const P={
+kalp:S(heartArt),
+atar:S(tube("#A51F2E","#CF2F3F","#EE7680",11,arr("M46 57H96M84 46L96 57L84 68"))+rbc(128,57,6)),
+toplar:S(tube("#1D4A87","#3572BF","#86AEE2",5,arr("M98 57H48M60 46L48 57L60 68"))+rbc(124,48,6)+rbc(131,66,6)),
+kilcal:S(`<path d="M0 55H26" stroke="#CF2F3F" stroke-width="20"/><path d="M134 55H160" stroke="#3572BF" stroke-width="20"/>
+<defs><linearGradient id="kg" gradientUnits="userSpaceOnUse" x1="25" x2="135" y1="0" y2="0"><stop offset=".2" stop-color="#CF2F3F"/><stop offset=".8" stop-color="#3572BF"/></linearGradient></defs>
+<g stroke="url(#kg)" stroke-width="5" fill="none" stroke-linecap="round"><path d="M24 50C40 8 60 14 80 16S122 10 136 50"/><path d="M24 53C46 28 60 44 80 38S118 30 136 53"/><path d="M24 55C50 60 62 52 80 60S114 50 136 56"/><path d="M24 57C44 86 64 72 80 80S116 84 136 57"/><path d="M24 60C38 106 62 98 80 99S124 102 136 60"/><path d="M62 15Q70 28 60 40M96 17Q90 28 100 36M66 41Q74 50 64 56M94 57Q86 70 98 82M58 58Q66 68 60 76M70 78Q80 90 72 98"/></g>`),
+alyuvar:S(rbc(46,38,27,-12)+rbc(112,34,24,18)+rbc(82,76,29,4)),
+akyuvar:S(`<path d="M80 8C98 2 108 14 120 24C136 34 132 50 134 62C136 82 118 88 106 98C92 108 76 100 62 100C44 100 34 86 28 72C20 58 30 46 34 34C40 16 62 12 80 8Z" fill="#E9E3F6" stroke="#A595CF" stroke-width="3"/>
+<g fill="#6A4BB0"><circle cx="66" cy="44" r="17"/><circle cx="96" cy="50" r="17"/><circle cx="76" cy="72" r="16"/></g><g fill="#8B70C8"><circle cx="61" cy="39" r="5"/><circle cx="92" cy="44" r="5"/><circle cx="72" cy="67" r="5"/></g>
+<g fill="#BCAEDF"><circle cx="46" cy="70" r="3"/><circle cx="110" cy="80" r="3.5"/><circle cx="116" cy="46" r="3"/><circle cx="80" cy="22" r="3"/><circle cx="58" cy="88" r="3"/></g>`),
+pulcuk:S(`<g fill="#E8A83E" stroke="#B87814" stroke-width="2.5" stroke-linejoin="round"><path d="M34 26L48 18L60 28L56 42L42 46L30 38Z"/><path d="M92 16L108 20L112 34L98 42L86 32Z"/><path d="M66 56L82 50L94 60L88 76L72 78L62 68Z"/><path d="M116 60L132 56L140 70L128 82L114 76Z"/><path d="M26 72L40 66L50 78L42 92L28 90Z"/><path d="M92 90L104 86L112 96L102 104L90 100Z"/></g><g fill="#B87814"><circle cx="45" cy="32" r="2.5"/><circle cx="99" cy="29" r="2.5"/><circle cx="78" cy="65" r="3"/><circle cx="127" cy="69" r="2.5"/><circle cx="37" cy="80" r="2.5"/></g>`),
+plazma:S(`<path d="M60 14V86A20 20 0 0 0 100 86V14Z" fill="#F5FAFB"/><path d="M60 26H100V66H60Z" fill="#F6D36B"/><path d="M60 66H100V71H60Z" fill="#F7EFE2"/><path d="M60 71H100V86A20 20 0 0 1 60 86Z" fill="#B32233"/><path d="M60 14V86A20 20 0 0 0 100 86V14M54 13H106" stroke="#7D93A0" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M69 32V58" stroke="#FFF1BE" stroke-width="5" stroke-linecap="round"/><path d="M140 46H112M121 38L112 46L121 54" stroke="#17263F" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`)
+};
+const man=`<circle cx="80" cy="16" r="11"/><path d="M62 32Q80 25 98 32L108 66L100 69L93 48L93 70L91 106H82L80 78L78 106H69L67 70L67 48L60 69L52 66Z"/>`;
+P.damar=S(`<g fill="#F1D9CC">${man}</g><g fill="none" stroke-width="3" stroke-linecap="round"><g stroke="#CF2F3F"><path d="M82 40V14M82 40V68L87 102M82 38Q94 36 98 46L103 64"/></g><g stroke="#3572BF"><path d="M77 42V14M77 42V68L73 102M77 38Q66 36 62 46L57 64"/></g></g><circle cx="80" cy="42" r="6" fill="#B32233"/>`);
+P.kan=S(`<path d="M80 6C98 34 116 50 116 72A36 34 0 0 1 44 72C44 50 62 34 80 6Z" fill="#CF2F3F"/><path d="M58 70Q58 56 68 44" stroke="#F59AA0" stroke-width="6" fill="none" stroke-linecap="round"/>`+`<g opacity=".95">${rbc(92,74,12,10).replace(/#CF2F3F/g,"#E8606C")}${rbc(70,86,9,-10).replace(/#CF2F3F/g,"#E8606C")}</g>`);
+const lungs=`<path d="M78 12V34" stroke="#D88A94" stroke-width="8" stroke-linecap="round"/><path d="M78 32L62 46M78 32L94 46" stroke="#D88A94" stroke-width="6" stroke-linecap="round"/><path d="M68 26C46 24 28 54 26 84C26 100 50 96 66 90C72 80 72 46 68 26Z" fill="#F0A3AC"/><path d="M88 26C110 24 128 54 130 84C130 100 106 96 90 90C84 80 84 46 88 26Z" fill="#F0A3AC"/><path d="M63 46Q50 58 44 78M58 56L62 74M93 46Q106 58 112 78M98 56L94 74" stroke="#C96A78" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+const miniH=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 -8C-6 -20 -26 -16 -24 2C-22 16 -8 24 0 30C8 24 22 16 24 2C26 -16 6 -20 0 -8Z" fill="#CF2F3F"/></g>`;
+const loop=`<path d="M52 82C22 74 22 42 48 34" stroke="#3572BF" stroke-width="7" fill="none"/><path d="M40 29L50 33L43 42" stroke="#3572BF" stroke-width="5" fill="none"/>`;
+P.kucuk=S(`<g transform="translate(33 -6) scale(.6)">${lungs}</g><path d="M66 86C30 84 28 46 48 34" stroke="#3572BF" stroke-width="7" fill="none"/><path d="M38 38L49 33L51 45" stroke="#3572BF" stroke-width="5" fill="none"/><path d="M112 34C132 46 130 84 96 86" stroke="#CF2F3F" stroke-width="7" fill="none"/><path d="M106 77L96 86L107 93" stroke="#CF2F3F" stroke-width="5" fill="none"/>${miniH(80,80,.72)}`);
+P.buyuk=S(`<g fill="#EBC3AE" transform="translate(32 34) scale(.6 .68)">${man}</g><path d="M94 22C134 22 136 74 104 78" stroke="#CF2F3F" stroke-width="7" fill="none"/><path d="M114 69L104 78L115 85" stroke="#CF2F3F" stroke-width="5" fill="none"/><path d="M56 78C24 74 26 22 64 22" stroke="#3572BF" stroke-width="7" fill="none"/><path d="M54 13L64 22L54 30" stroke="#3572BF" stroke-width="5" fill="none"/>${miniH(80,20,.62)}`);
+const drop=(c,l,n)=>`<path d="M80 4C98 32 118 48 118 71A38 35 0 0 1 42 71C42 48 62 32 80 4Z" fill="${c}"/>`+[[64,62],[92,56],[80,82],[104,76],[58,84],[82,40]].slice(0,n).map(([x,y])=>`<g fill="${l}"><circle cx="${x-4}" cy="${y}" r="6.5"/><circle cx="${x+5}" cy="${y}" r="6.5"/></g>`).join("");
+P.zengin=S(drop("#CF2F3F","#fff",6));P.fakir=S(drop("#2A63AE","#fff",1));
+P.dogru=S(`<circle cx="80" cy="55" r="46" fill="#1B7F4B"/><path d="M58 56L74 72L104 38" stroke="#fff" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`);
+P.yanlis=S(`<circle cx="80" cy="55" r="46" fill="#B85A00"/><path d="M62 37L98 73M98 37L62 73" stroke="#fff" stroke-width="12" stroke-linecap="round"/>`);
+
+const pipe=(d,o,c)=>`<path d="${d}" stroke="${o}" stroke-width="32" fill="none" stroke-linejoin="round"/><path d="${d}" stroke="${c}" stroke-width="22" fill="none" stroke-linejoin="round"/>`;
+const flow=(d,t)=>[0,.33,.66].map(k=>`<ellipse rx="7" ry="5" fill="#fff" opacity=".85"><animateMotion dur="${t}s" begin="-${k*t}s" repeatCount="indefinite" rotate="auto" path="${d}"/></ellipse>`).join("");
+const D1="M368 262C368 190 235 215 235 130Q235 88 320 88",D2="M480 88Q565 88 565 130C565 215 432 190 432 262",D3="M450 292H665V455H500",D4="M300 455H135V292H350";
+const DIA=S(`<defs><linearGradient id="cg" gradientUnits="userSpaceOnUse" x1="310" x2="490" y1="0" y2="0"><stop offset=".2" stop-color="#3572BF"/><stop offset=".8" stop-color="#CF2F3F"/></linearGradient><linearGradient id="cg2" gradientUnits="userSpaceOnUse" x1="300" x2="500" y1="0" y2="0"><stop offset=".2" stop-color="#3572BF"/><stop offset=".8" stop-color="#CF2F3F"/></linearGradient></defs>
+<g transform="translate(212 -18) scale(2.4 1.85)">${lungs}</g>
+<rect x="285" y="395" width="230" height="155" rx="26" fill="#F3D3C2"/>
+<g fill="#E2AE95" transform="translate(338 398) scale(.78 .8)">${man}</g>
+<g stroke-width="7" fill="none" stroke="url(#cg)"><path d="M315 88C350 50 450 50 485 88M315 88C350 74 450 100 485 88M315 88C350 128 450 128 485 88"/></g>
+<g stroke-width="7" fill="none" stroke="url(#cg2)"><path d="M295 455C340 412 460 412 505 455M295 455C340 440 460 470 505 455M295 455C340 494 460 494 505 455"/></g>
+${pipe(D1,"#1D4A87","#3F7CCB")}${pipe(D4,"#1D4A87","#3F7CCB")}${pipe(D2,"#94192A","#E4495A")}${pipe(D3,"#94192A","#E4495A")}
+<g>${flow(D1,5)}${flow(D2,5)}${flow(D3,7)}${flow(D4,7)}</g><g stroke="#17263F" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round">${[[272,93,0],[533,92,0],[570,292,0],[590,455,180],[215,455,180],[235,292,0],[330,216,215],[470,216,145]].map(([x,y,a])=>`<path transform="translate(${x} ${y}) rotate(${a})" d="M-5 -8L5 0L-5 8"/>`).join("")}</g>
+<path d="M400 238C376 206 306 216 308 282C312 330 366 356 408 380C452 352 492 328 492 280C494 214 424 206 400 238Z" fill="#8F1B2A"/>
+<path d="M392 250C374 224 320 226 322 282C326 320 366 340 392 356Z" fill="#3F7CCB"/><path d="M408 250C426 224 480 226 478 280C476 320 440 340 408 358Z" fill="#E4495A"/>
+<g fill="#fff" font-size="17" font-weight="800" text-anchor="middle" font-family="inherit"><text x="357" y="252">sağ</text><text x="443" y="252">sol</text></g>
+<path d="M500 60H590" stroke="#51617A" stroke-width="3" stroke-dasharray="3 7" stroke-linecap="round"/><path d="M515 525H590" stroke="#51617A" stroke-width="3" stroke-dasharray="3 7" stroke-linecap="round"/>`,"0 0 800 560");
+
+/* ================= İÇERİK (öğretmen buradan düzenleyebilir)
+   Her parça: t=metin, to=doğru hedef, ok=doğruysa açıklama, h=yanlışsa ipucu ================= */
+const LEVELS=[
+ {n:1,ad:"Tanı",zor:"Kolay",dk:6},{n:2,ad:"Keşfet",zor:"Orta",dk:10},{n:3,ad:"Uzmanlaş",zor:"Zor",dk:14}];
+const STAGES=[
+{lv:1,type:"cards",title:"Bu resimde ne var?",ins:"Her adı doğru resmin altına sürükle.",
+ key:"Dolaşım sistemi üç bölümden oluşur: kalp, damarlar ve kan.",
+ targets:[["kalp","Kanı pompalar"],["atar","Kanı kalpten götürür"],["toplar","Kanı kalbe getirir"],["kilcal","En ince damarlar"],["alyuvar","Oksijen taşır"],["akyuvar","Mikroplarla savaşır"],["pulcuk","Kanamayı durdurur"],["plazma","Kanın sıvı kısmı"]],
+ items:[
+ {t:"Kalp",to:"kalp",ok:"Kalp kasılıp gevşeyerek kanı pompalar.",h:"Vücudun pompası olan organı ara."},
+ {t:"Atardamar",to:"atar",ok:"Atardamar kanı kalpten götürür.",h:"Bu damarda kan kalpten uzaklaşır."},
+ {t:"Toplardamar",to:"toplar",ok:"Toplardamar kanı kalbe getirir.",h:"Bu damar kanı toplar ve kalbe döndürür."},
+ {t:"Kılcal damar",to:"kilcal",ok:"Kılcal damarlar vücudu ağ gibi sarar.",h:"Kıl kadar ince damarlardan oluşan ağı ara."},
+ {t:"Alyuvar",to:"alyuvar",ok:"Alyuvarlar oksijen taşır ve kana kırmızı rengini verir.",h:"“Al” kırmızı demektir."},
+ {t:"Akyuvar",to:"akyuvar",ok:"Akyuvarlar vücudu mikroplara karşı savunur.",h:"“Ak” beyaz demektir. Vücudun savunmacısını ara."},
+ {t:"Kan pulcukları",to:"pulcuk",ok:"Kan pulcukları kanın pıhtılaşmasını sağlar.",h:"Küçük parçacıkları ara. Yaralanınca işe yararlar."},
+ {t:"Kan plazması",to:"plazma",ok:"Plazma, kanın sarı renkli sıvı kısmıdır.",h:"Tüpte okun gösterdiği sarı sıvıya bak."}]},
+{lv:1,type:"bins",title:"Kalp mi, damar mı, kan mı?",ins:"Her cümleyi anlattığı yapının altına sürükle.",
+ key:"Kalp pompalar, damarlar yol olur, kan taşır.",
+ targets:[["kalp","Kalp"],["damar","Damarlar"],["kan","Kan"]],
+ items:[
+ {t:"Göğüs boşluğunda bulunan kaslı organdır.",to:"kalp",ok:"Kalp, iki akciğerin arasındadır.",h:"Burada bir organ anlatılıyor."},
+ {t:"Kasılıp gevşeyerek çalışır.",to:"kalp",ok:"Kalp her kasıldığında kanı damarlara iter.",h:"Bir pompa gibi çalışan yapıyı düşün."},
+ {t:"Kanı bütün vücuda pompalar.",to:"kalp",ok:"Kalp hiç durmadan çalışan bir pompadır.",h:"Kana hareket veren yapı hangisi?"},
+ {t:"Kanın içinde aktığı borulardır.",to:"damar",ok:"Kan, vücutta damarların içinde dolaşır.",h:"Kanın yolu nedir?"},
+ {t:"Üç çeşidi vardır: atar, toplar ve kılcal.",to:"damar",ok:"Bu üç damar çeşidi birbirine bağlıdır.",h:"“Atar…” ve “toplar…” kelimelerini tamamla."},
+ {t:"Bütün vücudu bir ağ gibi sarar.",to:"damar",ok:"Damar ağı vücudun hemen her yerine ulaşır.",h:"Baştan ayağa uzanan borular nedir?"},
+ {t:"Sıvı bir kısmı ve hücreleri vardır.",to:"kan",ok:"Sıvı kısım plazmadır. Alyuvar ve akyuvarlar içinde bulunur.",h:"Alyuvar ve akyuvar nerede bulunur?"},
+ {t:"Damarların içinde oksijen ve besin taşır.",to:"kan",ok:"Hücreler oksijeni ve besini kandan alır.",h:"Damarların içinde hareket eden nedir?"},
+ {t:"Hücrelerin atıklarını alıp uzaklaştırır.",to:"kan",ok:"Kan, atıkları da taşır.",h:"Taşıma işini yapan sıvıyı düşün."}]},
+{lv:2,type:"bins",title:"Damar dedektifi",ins:"Her özelliği doğru damar çeşidinin altına sürükle.",
+ key:"Damarın adını kanın yönü belirler: atardamar kalpten götürür, toplardamar kalbe getirir.",
+ targets:[["atar","Atardamar"],["kilcal","Kılcal damar"],["toplar","Toplardamar"]],
+ items:[
+ {t:"Kanı kalpten uzaklaştırır.",to:"atar",ok:"Kalpten çıkan her damar atardamardır.",h:"Kalp, kanı hangi damara “atar”?"},
+ {t:"Nabız bu damarlarda hissedilir.",to:"atar",ok:"Kalbin her atışı atardamarlarda bir vuruş oluşturur.",h:"Kalbin ittiği kan önce hangi damara girer?"},
+ {t:"Kan basıncı en yüksek damardır.",to:"atar",ok:"Kan, kalpten atardamara hızla ve basınçla girer.",h:"Kalbin hemen çıkışındaki damarı düşün."},
+ {t:"Kanı kalbe geri getirir.",to:"toplar",ok:"Kalbe kan getiren her damar toplardamardır.",h:"Vücuttaki kanı kim “toplar”?"},
+ {t:"Kan basıncı en düşük damardır.",to:"toplar",ok:"Kan, kalbe dönerken basıncı iyice azalmıştır.",h:"Kan, yolculuğunun sonunda hangi damardadır?"},
+ {t:"Kan verirken iğne genellikle bu damara girer.",to:"toplar",ok:"Bu damarlar deriye yakındır ve basınçları düşüktür.",h:"Kolda deriye yakın, basıncı düşük damarı düşün."},
+ {t:"En ince damar çeşididir.",to:"kilcal",ok:"Kılcal damarlar bir saç telinden bile incedir.",h:"Adında “kıl” geçen damarı ara."},
+ {t:"Kan ile hücreler arasındaki madde alışverişi burada olur.",to:"kilcal",ok:"Oksijen ve besin, ince duvardan hücrelere geçer.",h:"Maddeler ince duvardan kolay geçer."},
+ {t:"Atardamar ile toplardamarı birbirine bağlar.",to:"kilcal",ok:"Sıra şöyledir: atardamar, kılcal damar, toplardamar.",h:"İki damarın arasında ne var?"}]},
+{lv:2,type:"bins",title:"Kanın görev dağılımı",ins:"Her görevi, onu yapan kan bölümünün altına sürükle.",
+ key:"Alyuvar taşır, akyuvar savunur, kan pulcukları pıhtılaştırır, plazma sıvı ortamı sağlar.",
+ targets:[["alyuvar","Alyuvar"],["akyuvar","Akyuvar"],["pulcuk","Kan pulcukları"],["plazma","Plazma"]],
+ items:[
+ {t:"Oksijeni hücrelere taşır.",to:"alyuvar",ok:"Alyuvarın en önemli görevi oksijen taşımaktır.",h:"Kana rengini veren hücreyi düşün."},
+ {t:"Kana kırmızı rengini verir.",to:"alyuvar",ok:"Kanda çok sayıda alyuvar olduğu için kan kırmızı görünür.",h:"“Al” hangi renk demek?"},
+ {t:"Vücudu mikroplara karşı savunur.",to:"akyuvar",ok:"Akyuvarlar vücudun askerleri gibidir.",h:"Savunma yapan beyaz hücreyi ara."},
+ {t:"Vücuda mikrop girince sayısı çoğunlukla artar.",to:"akyuvar",ok:"Vücut, mikroplarla savaşmak için daha çok akyuvar üretir.",h:"Hastalıkla kim savaşır?"},
+ {t:"Kanın pıhtılaşmasını sağlar.",to:"pulcuk",ok:"Pıhtı, yaradaki kanamayı durdurur.",h:"Bu görevi en küçük parçacıklar yapar."},
+ {t:"Yaralı bölgede toplanıp tıkaç oluşturur.",to:"pulcuk",ok:"Kan pulcukları yarayı tıkar ve kan kaybını azaltır.",h:"Dizin kanadığında kanamayı ne durdurur?"},
+ {t:"Büyük bölümü sudur.",to:"plazma",ok:"Plazmanın yaklaşık onda dokuzu sudur.",h:"Kanın sıvı kısmı hangisi?"},
+ {t:"Besinleri içinde çözünmüş hâlde taşır.",to:"plazma",ok:"Sindirilmiş besinler plazma içinde hücrelere gider.",h:"Besinler bir sıvının içinde çözünür."}]},
+{lv:2,type:"bins",title:"Küçük tur, büyük tur",ins:"Cümle hangi dolaşımı anlatıyorsa oraya sürükle.",
+ key:"Küçük dolaşımda kanın oksijeni artar, büyük dolaşımda azalır.",
+ targets:[["kucuk","Küçük kan dolaşımı"],["buyuk","Büyük kan dolaşımı"]],
+ items:[
+ {t:"Kalp ile akciğerler arasında gerçekleşir.",to:"kucuk",ok:"Yol kısa olduğu için adı küçük dolaşımdır.",h:"Akciğerler kalbe çok yakındır. Yol uzun mu, kısa mı?"},
+ {t:"Kanın oksijen oranı artar.",to:"kucuk",ok:"Kan, akciğerlerden oksijen alır.",h:"Kan oksijeni nereden alır?"},
+ {t:"Kan, karbondioksiti akciğerlere bırakır.",to:"kucuk",ok:"Karbondioksit, soluk verirken dışarı atılır.",h:"Akciğerlere giden tur hangisi?"},
+ {t:"İbnü’n-Nefîs tarafından keşfedilmiştir.",to:"kucuk",ok:"İbnü’n-Nefîs, 13. yüzyılda yaşamış bir hekimdir.",h:"Bu bilim insanı kanın akciğerlerden geçtiğini açıkladı."},
+ {t:"Kalp ile bütün vücut arasında gerçekleşir.",to:"buyuk",ok:"Kan baştan ayağa bütün organlara gider.",h:"Bu yol uzun mu, kısa mı?"},
+ {t:"Kanın oksijen oranı azalır.",to:"buyuk",ok:"Hücreler oksijeni kullandığı için kandaki oksijen azalır.",h:"Hücreler kandan oksijen alınca ne olur?"},
+ {t:"Hücrelere oksijen ve besin ulaştırır.",to:"buyuk",ok:"Bütün hücreler bu dolaşım sayesinde beslenir.",h:"Vücuttaki hücrelere giden tur hangisi?"},
+ {t:"Hücrelerin atıkları kana geçer.",to:"buyuk",ok:"Kan, oksijeni bırakır ve atıkları alır.",h:"Bu olay organlardaki hücrelerin yanında olur."}]},
+{lv:3,type:"diagram",title:"Kanın yolculuğu",ins:"Okları ve renkleri incele. Kalbe karşıdan baktığımız için kalbin sağı, senin solundadır.",
+ key:"Kan, kalpten akciğere gidip döner. Sonra kalpten vücuda gidip döner. Her turda kalpten bir kez geçer.",
+ targets:[["o2art",660,60],["akc",400,125],["a1",225,185],["t1",575,185],["kalp",400,308],["t2",135,375],["a2",665,375],["org",400,520],["o2az",665,525]],
+ items:[
+ {t:"Kalp",to:"kalp",ok:"Kalp iki dolaşımın da merkezindedir.",h:"İki tur da burada başlar ve burada biter."},
+ {t:"Akciğerler",to:"akc",ok:"Küçük dolaşımda kan akciğerlere gider.",h:"Yukarıda, soluk borusunun ucundaki organ."},
+ {t:"Vücut organları",to:"org",ok:"Büyük dolaşımda kan bütün organlara gider.",h:"Büyük dolaşımın ulaştığı yer aşağıda."},
+ {t:"Akciğere giden atardamar",to:"a1",ok:"Bu bir atardamardır ama oksijence fakir kan taşır.",h:"Kan kalpten çıkıp yukarı gidiyor. Oksijeni az, rengi mavi."},
+ {t:"Akciğerden dönen toplardamar",to:"t1",ok:"Bu bir toplardamardır ama oksijence zengin kan taşır.",h:"Kan akciğerden kalbe iniyor. Oksijeni çok, rengi kırmızı."},
+ {t:"Vücuda giden atardamar",to:"a2",ok:"Kalbin sol tarafından çıkar ve oksijence zengin kan taşır.",h:"Kan kalpten çıkıp aşağıya, organlara gidiyor."},
+ {t:"Vücuttan dönen toplardamar",to:"t2",ok:"Oksijence fakir kanı kalbin sağ tarafına getirir.",h:"Kan aşağıdaki organlardan kalbe çıkıyor."},
+ {t:"Burada oksijen artar",to:"o2art",ok:"Kan, akciğerlerde oksijen alır.",h:"Kan oksijeni hangi organdan alır?"},
+ {t:"Burada oksijen azalır",to:"o2az",ok:"Organlardaki hücreler oksijeni kullanır.",h:"Oksijeni kim harcar?"}]},
+{lv:3,type:"bins",title:"Oksijeni çok mu, az mı?",ins:"Dikkat: Damarın adına değil, kanın nereden geldiğine bak.",
+ key:"Her atardamar oksijence zengin kan taşımaz. Akciğere giden atardamardaki kan oksijence fakirdir.",
+ targets:[["zengin","Oksijence zengin kan"],["fakir","Oksijence fakir kan"]],
+ items:[
+ {t:"Kalpten vücuda giden atardamardaki kan",to:"zengin",ok:"Bu kan akciğerden gelmiştir ve hücrelere oksijen götürür.",h:"Bu kan hücrelere ne götürüyor?"},
+ {t:"Akciğerden kalbe dönen toplardamardaki kan",to:"zengin",ok:"Adı toplardamar olsa da kan akciğerden yeni oksijen almıştır.",h:"Bu kan akciğerden geliyor. Orada ne aldı?"},
+ {t:"Kalbin sol tarafındaki kan",to:"zengin",ok:"Kalbin sol tarafına kan akciğerlerden gelir.",h:"Kalbin sol tarafına kan nereden gelir?"},
+ {t:"Akciğer kılcallarından yeni ayrılan kan",to:"zengin",ok:"Kan, akciğer kılcallarında oksijen alır.",h:"Akciğer kılcallarında kana ne geçer?"},
+ {t:"Kalpten akciğere giden atardamardaki kan",to:"fakir",ok:"Adı atardamar olsa da bu kan henüz oksijen almamıştır.",h:"Bu kan akciğere niçin gidiyor?"},
+ {t:"Vücuttan kalbe dönen toplardamardaki kan",to:"fakir",ok:"Hücreler oksijeni kullanmıştır.",h:"Hücreler bu kandan ne aldı?"},
+ {t:"Kalbin sağ tarafındaki kan",to:"fakir",ok:"Kalbin sağ tarafına kan vücuttan gelir.",h:"Kalbin sağ tarafına kan nereden gelir?"},
+ {t:"Bacak kasından yeni ayrılan kan",to:"fakir",ok:"Kas hücreleri oksijeni enerji üretmek için kullanır.",h:"Kas hücreleri çalışırken neyi kullanır?"}]},
+{lv:3,type:"cases",title:"Kim görev başında?",ins:"Her olayda asıl görevi yapan yapıyı bul ve karta sürükle.",
+ key:"Günlük hayattaki pek çok olayın arkasında dolaşım sistemi vardır.",
+ targets:[["pulcuk","Elif’in parmağı kesildi. Birkaç dakika sonra kanama durdu."],["akyuvar","Mert’in boğazı iltihaplandı. Vücudu mikroplarla savaşıyor."],["alyuvar","Ayşe’nin kanı yeterince oksijen taşıyamıyor. Ayşe çabuk yoruluyor."],["atar","Hemşire, bileğe iki parmağını koyup nabzı saydı."],["toplar","Can koşudan sonra dinleniyor. Bacağındaki kan kalbe geri dönüyor."],["kalp","Zeynep koşmaya başladı. Kaslarına daha hızlı kan pompalanıyor."],["kilcal","Ali derin bir nefes aldı. Oksijen, akciğerinden kana geçiyor."],["plazma","Ece kahvaltı yaptı. Sindirilen besinler kanda çözünmüş olarak taşınıyor."]],
+ items:[
+ {t:"Kan pulcukları",pic:"pulcuk",to:"pulcuk",ok:"Kan pulcukları pıhtı oluşturup kanamayı durdurdu.",h:"Kan pulcuklarının işi kanamayı durdurmaktır."},
+ {t:"Akyuvar",pic:"akyuvar",to:"akyuvar",ok:"Akyuvarlar mikroplarla savaşır.",h:"Akyuvarların işi savunmadır."},
+ {t:"Alyuvar",pic:"alyuvar",to:"alyuvar",ok:"Oksijeni alyuvarlar taşır.",h:"Alyuvarların taşıdığı gazı hatırla."},
+ {t:"Atardamar",pic:"atar",to:"atar",ok:"Nabız, atardamardaki vuruştur.",h:"Kalbin atışı bu damarda hissedilir."},
+ {t:"Toplardamar",pic:"toplar",to:"toplar",ok:"Kanı kalbe toplardamarlar getirir.",h:"Bu damarda kan kalbe doğru akar."},
+ {t:"Kalp",pic:"kalp",to:"kalp",ok:"Hareket edince kalp daha hızlı atar.",h:"Kalbin işi pompalamaktır."},
+ {t:"Kılcal damar",pic:"kilcal",to:"kilcal",ok:"Gaz alışverişi akciğerdeki kılcal damarlarda olur.",h:"Madde alışverişi bu damarlarda olur."},
+ {t:"Plazma",pic:"plazma",to:"plazma",ok:"Besinleri plazma taşır.",h:"Plazma sıvıdır. İçinde neler çözünür?"}]},
+{lv:3,type:"bins",title:"Kan bağışı ve kalp sağlığı",ins:"Cümle doğru mu, yanlış mı? Karar ver ve sürükle.",
+ key:"Kan bağışı hayat kurtarır. Hareket etmek ve sağlıklı beslenmek kalbi korur.",
+ targets:[["dogru","Doğru"],["yanlis","Yanlış"]],
+ items:[
+ {t:"Bağışlanan kanın yerine vücut yenisini üretir.",to:"dogru",ok:"Vücut sürekli yeni kan hücreleri üretir.",h:"Kan hücreleri sürekli yenilenir."},
+ {t:"Hastaların ihtiyaç duyduğu kan, gönüllü bağışlarla sağlanır.",to:"dogru",ok:"Kan bağışı toplumsal dayanışmanın güzel bir örneğidir.",h:"Hastaneler kanı nereden bulur?"},
+ {t:"Düzenli hareket etmek kalbi güçlendirir.",to:"dogru",ok:"Kalp de bir kastır ve hareketle güçlenir.",h:"Kalp kaslı bir organdır."},
+ {t:"Sigara damarlara zarar verir.",to:"dogru",ok:"Sigara, kalp ve damar hastalığı riskini artırır.",h:"Sigaradaki maddeler kana karışır."},
+ {t:"Kan yalnızca akrabalara bağışlanabilir.",to:"yanlis",ok:"Doğrusu: Uygun kan, hiç tanımadığımız birine de verilebilir.",h:"Bağışçılar çoğu zaman hastayı tanımaz."},
+ {t:"Çok tuzlu beslenmek kan basıncını etkilemez.",to:"yanlis",ok:"Doğrusu: Fazla tuz kan basıncını yükseltebilir.",h:"Tansiyonu yüksek olanlara niçin az tuz önerilir?"},
+ {t:"Nabız, koşarken de dinlenirken de aynıdır.",to:"yanlis",ok:"Doğrusu: Koşarken kalp hızlanır ve nabız artar.",h:"Koştuktan sonra kalbini dinlediğini düşün."},
+ {t:"Kalp sağlığına yalnızca yaşlılar dikkat etmelidir.",to:"yanlis",ok:"Doğrusu: Sağlıklı alışkanlıklar çocuklukta başlar.",h:"Damarlar her yaşta korunmalıdır."}]}
+];
+
+/* ================= OYUN ================= */
+const $=q=>document.querySelector(q),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let G=null,sound=true,ac=null;
+function beep(fs){if(!sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();fs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.11;o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(.16,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.22)})}catch(e){}}
+
+$("#hero").innerHTML=S(`<g class="beat">${heartArt}</g>`,"24 0 110 110");
+const total=LEVELS.reduce((a,l)=>a+l.dk,0);
+$("#lvopts").innerHTML=[`<label class="opt"><input type="radio" name="lv" value="0" checked><span><b>Hepsi, sırayla</b><small>${total} dakika</small></span></label>`]
+ .concat(LEVELS.map(l=>`<label class="opt"><input type="radio" name="lv" value="${l.n}"><span><b>${l.n}. seviye: ${l.ad}</b><small>${l.zor}, ${l.dk} dakika</small></span></label>`)).join("");
+$("#setup").addEventListener("change",e=>{if(e.target.name==="n")$("#n2wrap").hidden=e.target.value!=="2"});
+$("#setup").addEventListener("submit",e=>{
+ e.preventDefault();const f=new FormData(e.target),n=+f.get("n"),lv=+f.get("lv");
+ const stages=STAGES.filter(s=>!lv||s.lv===lv);
+ G={n,stages,i:0,turn:0,score:[0,0],hints:[3,3],names:[$("#n1").value.trim()||"1. oyuncu",$("#n2").value.trim()||"2. oyuncu"],
+  left:60*LEVELS.filter(l=>!lv||l.n===lv).reduce((a,l)=>a+l.dk,0),paused:false,over:false,stat:[],miss:[]};
+ $("#start").hidden=true;$("#game").hidden=false;loadStage();
+});
+
+function loadStage(){
+ const s=G.stages[G.i];
+ if(G.i&&G.stages[G.i-1].lv!==s.lv)G.hints=[3,3];
+ G.items=shuffle(s.items.map((d,k)=>({...d,id:k,tries:0,helped:false,done:false})));
+ G.sel=null;G.stat[G.i]={title:s.title,lv:s.lv,first:0,n:s.items.length};
+ $("#lvl").textContent=s.lv+". seviye";$("#ttl").textContent=s.title;$("#ins").textContent=s.ins;
+ const b=$("#board");b.innerHTML="";
+ if(s.type==="bins"){const w=el("div","bins");s.targets.forEach(([id,name])=>{const d=el("div","bin tgt");d.dataset.id=id;d.innerHTML=`<div class="head">${P[id]}<h3>${name}</h3></div>`;d.append(el("div","cnt","Buraya bırak"));w.append(d)});b.append(w)}
+ else if(s.type==="diagram"){const w=el("div","diagram");w.innerHTML=DIA;s.targets.forEach(([id,x,y])=>{const d=el("div","slot tgt","?");d.dataset.id=id;d.style.left=x/8+"%";d.style.top=y/5.6+"%";w.append(d)});b.append(w)}
+ else{const w=el("div","cards");(s.type==="cards"?shuffle(s.targets):s.targets).forEach(([id,tx])=>{const d=el("div","pcard tgt"+(s.type==="cases"?" case":""));d.dataset.id=id;if(s.type==="cards")d.innerHTML=P[id];d.append(el("p","",tx),el("div","slot","?"));w.append(d)});b.append(w)}
+ b.querySelectorAll(".tgt").forEach(t=>{t.setAttribute("role","button");t.tabIndex=0});
+ const tr=$("#tray");tr.innerHTML="";tr.scrollLeft=0;
+ G.items.forEach(it=>{const c=el("button","chip");c.type="button";if(it.pic)c.innerHTML=P[it.pic];c.append(el("span","",it.t));c.dataset.k=it.id;it.el=c;tr.append(c)});
+ say("","Haydi başla",G.n===2?"Sıra "+G.names[G.turn]+" adlı oyuncuda.":"Bir parça seç ve doğru yere sürükle.");
+ hud();track();more();scrollTo(0,0);
+}
+function hud(){
+ const p=$("#players");p.innerHTML="";
+ for(let k=0;k<G.n;k++){const d=el("div","pl "+"ab"[k]+(k===G.turn?" on":""));d.append(el("b","",G.names[k]),el("strong","",G.score[k]));p.append(d)}
+ $("#hint").textContent=`İpucu al (${G.hints[G.turn]})`;$("#hint").disabled=!G.hints[G.turn];
+}
+function more(){const n=G.items.filter(i=>!i.done).length-6;$("#more").textContent=n>0?`Sırada ${n} parça daha var`:""}
+function track(){
+ const n=G.stages.length,done=G.items.filter(i=>i.done).length/G.items.length,x=(G.i+done)/n*96+2;
+ const t=$("#track");
+ if(!t.firstChild||t.dataset.n!=n){t.dataset.n=n;let h='<div class="tube"></div><div class="fill"></div>';for(let i=1;i<n;i++)h+=`<i class="${G.stages[i].lv!==G.stages[i-1].lv?"lv":""}" style="left:${i/n*96+2}%"></i>`;t.innerHTML=h+`<div class="cell">${S(rbc(20,20,18),"0 0 40 40")}</div>`}
+ t.querySelector(".fill").style.width=x+"%";t.querySelector(".cell").style.left=x+"%";
+}
+function say(k,b,t){const f=$("#fb");f.className="fb "+k;f.innerHTML="";f.append(el("b","",b),document.createTextNode(t))}
+const tgtOf=id=>$(`#board .tgt[data-id="${id}"]`);
+const clearGlow=()=>document.querySelectorAll(".glow").forEach(e=>e.classList.remove("glow"));
+
+function tryDrop(it,t){
+ select(null);clearGlow();
+ if(t.classList.contains("done"))return;
+ const s=G.stages[G.i],who=G.turn;
+ if(it.to===t.dataset.id){
+  const pts=it.helped?3:it.tries===0?10:it.tries===1?5:2;
+  it.done=true;G.score[who]+=pts;
+  if(!it.tries&&!it.helped)G.stat[G.i].first++;else G.miss.push({t:it.t,ok:it.ok,st:s.title});
+  it.el.remove();
+  const by=G.n===2?" by"+(who+1):"";
+  if(s.type==="bins"){const c=t.querySelector(".cnt");c.textContent="";t.insertBefore(el("div","in"+by,it.t),c)}
+  else{const sl=t.matches(".slot")?t:t.querySelector(".slot");sl.textContent=it.t;if(by)sl.classList.add(by.trim());t.classList.add("done")}
+  say("good",`Doğru, +${pts} puan`,it.ok);beep([523,784]);
+ }else{
+  it.tries++;t.classList.remove("shake");void t.offsetWidth;t.classList.add("shake");setTimeout(()=>t.classList.remove("shake"),450);
+  say("bad","Tekrar düşün",it.h);beep([196]);
+ }
+ if(G.n===2)G.turn=1-G.turn;
+ hud();track();more();
+ if(G.items.every(i=>i.done)){G.over=true;setTimeout(stageEnd,1500)}
+}
+function select(it){if(!G)return;if(G.sel)G.sel.el.classList.remove("sel");G.sel=it;if(it)it.el.classList.add("sel")}
+
+/* sürükleme: fare, dokunmatik ve akıllı tahta */
+let drag=null,noClick=false;
+const itemOf=c=>G.items.find(i=>i.id==c.dataset.k);
+function hit(x,y){
+ const e=document.elementFromPoint(x,y),t=e&&e.closest("#board .tgt");if(t)return t;
+ if(e&&e.closest(".dock"))return null;
+ let best=null,bd=36;document.querySelectorAll("#board .tgt").forEach(q=>{const r=q.getBoundingClientRect(),d=Math.hypot(Math.max(r.left-x,0,x-r.right),Math.max(r.top-y,0,y-r.bottom));if(d<bd){bd=d;best=q}});return best;
+}
+$("#tray").addEventListener("pointerdown",e=>{const c=e.target.closest(".chip");if(!c||drag||G.over||e.button)return;noClick=false;const r=c.getBoundingClientRect();drag={c,id:e.pointerId,x:e.clientX,y:e.clientY,dx:e.clientX-r.left,dy:e.clientY-r.top,w:r.width,g:null,o:null}});
+addEventListener("pointermove",e=>{
+ if(!drag||e.pointerId!==drag.id)return;
+ drag.cx=e.clientX;drag.cy=e.clientY;
+ if(!drag.g){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7)return;
+  try{drag.c.setPointerCapture(drag.id)}catch(_){}
+  select(null);drag.g=drag.c.cloneNode(true);drag.g.classList.add("ghost");drag.g.classList.remove("glow");drag.g.style.width=drag.w+"px";document.body.append(drag.g);drag.c.classList.add("lift");requestAnimationFrame(edge)}
+ moveGhost();
+});
+function moveGhost(){
+ drag.g.style.left=drag.cx-drag.dx+"px";drag.g.style.top=drag.cy-drag.dy+"px";
+ const t=hit(drag.cx,drag.cy);if(t!==drag.o){drag.o&&drag.o.classList.remove("over");t&&!t.classList.contains("done")&&t.classList.add("over");drag.o=t}
+}
+function edge(){
+ if(!drag||!drag.g)return;
+ const d=$(".dock").getBoundingClientRect(),narrow=innerWidth<=860,bot=narrow?d.top:innerHeight;
+ if(drag.cy<70)scrollBy(0,-9);else if(narrow?(drag.cy>bot-55&&drag.cy<bot):drag.cy>bot-40)scrollBy(0,9);
+ moveGhost();requestAnimationFrame(edge);
+}
+function endDrag(e,cancel){
+ if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;
+ if(!d.g)return;
+ d.g.remove();d.c.classList.remove("lift");d.o&&d.o.classList.remove("over");noClick=true;setTimeout(()=>noClick=false,60);
+ if(!cancel&&!G.over&&!G.paused){const t=hit(e.clientX,e.clientY);if(t)tryDrop(itemOf(d.c),t)}
+}
+addEventListener("pointerup",e=>endDrag(e,false));addEventListener("pointercancel",e=>endDrag(e,true));
+/* dokun-seç ve klavye seçeneği */
+$("#tray").addEventListener("click",e=>{const c=e.target.closest(".chip");if(!c||noClick||G.over)return;const it=itemOf(c);select(G.sel===it?null:it);if(G.sel)say("","Parça seçildi","Şimdi doğru yere dokun ya da parçayı sürükle.")});
+$("#board").addEventListener("click",e=>{const t=e.target.closest(".tgt");if(t&&G.sel&&!noClick&&!G.over)tryDrop(G.sel,t)});
+$("#board").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches(".tgt")){e.preventDefault();if(G.sel&&!G.over)tryDrop(G.sel,e.target)}});
+$("#hint").onclick=()=>{
+ if(G.over||!G.hints[G.turn])return;const it=G.sel||G.items.find(i=>!i.done);if(!it)return;
+ G.hints[G.turn]--;it.helped=true;clearGlow();it.el.classList.add("glow");const t=tgtOf(it.to);t.classList.add("glow");
+ it.el.scrollIntoView({block:"nearest",inline:"center"});if(innerWidth<=860)t.scrollIntoView({block:"center"});
+ say("","İpucu: "+it.t,it.h+" Bu parça şimdi 3 puan.");hud();
+};
+
+/* süre */
+setInterval(()=>{if(!G||G.ended||G.paused)return;G.left--;clock();if(G.left<=0)timeUp()},1000);
+function clock(){const t=$("#time"),m=Math.max(0,G.left);t.textContent=(m/60|0)+":"+String(m%60).padStart(2,"0");t.title="Oyunu duraklat";t.setAttribute("aria-label","Kalan süre "+t.textContent+". Duraklat");t.classList.toggle("low",m<=120)}
+const star=on=>S(`<path d="M50 6L63 36L96 39L71 61L79 93L50 76L21 93L29 61L4 39L37 36Z" fill="${on?"#F4B000":"#D9E3E6"}"/>`,"0 0 100 100");
+function modal(build,acts){
+ const m=$("#modal"),b=el("div","box");build(b);const a=el("div","acts");
+ acts.forEach(([t,f,alt])=>{const x=el("button","btn"+(alt?" alt":""),t);x.type="button";x.onclick=()=>{m.hidden=true;f()};a.append(x)});
+ b.append(a);m.innerHTML="";m.append(b);m.hidden=false;a.firstChild.focus({preventScroll:true});
+}
+function stopDrag(){if(drag){drag.g&&drag.g.remove();drag.c.classList.remove("lift");drag.o&&drag.o.classList.remove("over");drag=null}}
+$("#time").onclick=()=>{stopDrag();G.paused=true;modal(b=>b.append(el("h2","","Oyun durdu"),el("p","","Süre de durdu. Hazır olunca devam et.")),[["Devam et",()=>G.paused=false]])};
+$("#home").onclick=()=>{stopDrag();G.paused=true;modal(b=>b.append(el("h2","","Oyundan çıkılsın mı?"),el("p","","Bu oyunun puanları silinir.")),[["Oyuna dön",()=>G.paused=false],["Çık",goHome,1]])};
+$("#snd").onclick=e=>{sound=!sound;e.target.textContent=sound?"Ses açık":"Ses kapalı";e.target.setAttribute("aria-pressed",sound)};
+function goHome(){G=null;$("#game").hidden=true;$("#start").hidden=false;scrollTo(0,0)}
+function timeUp(){
+ stopDrag();G.paused=true;
+ const finished=G.items.every(i=>i.done)&&G.i===G.stages.length-1;if(finished)return results();
+ modal(b=>b.append(el("h2","","Süre doldu"),el("p","","Sonuçlara bakabilir ya da 5 dakika daha oynayabilirsiniz.")),[["Sonuçları gör",results],["5 dakika ekle",()=>{G.left=300;G.paused=false;clock();if(G.items.every(i=>i.done))stageEnd()},1]]);
+}
+function stageEnd(){
+ if(!G||G.ended||G.paused){if(G&&G.paused&&!G.ended)setTimeout(stageEnd,400);return}
+ const s=G.stages[G.i],st=G.stat[G.i],next=G.stages[G.i+1],r=st.first/st.n,levelEnd=!next||next.lv!==s.lv;
+ beep([523,659,784,1047]);
+ modal(b=>{
+  const w=el("div","stars");w.innerHTML=[1,r>=.5,r>=.8].map(star).join("");
+  b.append(w,el("h2","",levelEnd?s.lv+". seviye tamamlandı":"Bölüm tamamlandı"),el("p","",`${st.n} parçanın ${st.first} tanesi ilk denemede doğru.`));
+  const k=el("div","key");k.append(el("b","","Aklında kalsın"),document.createTextNode(s.key));b.append(k);
+ },[[next?(levelEnd?next.lv+". seviyeye geç":"Sonraki bölüm"):"Sonuçları gör",()=>{G.over=false;if(next){G.i++;loadStage()}else results()}]]);
+}
+function results(){
+ G.ended=true;G.over=true;
+ modal(b=>{
+  const [a,c]=G.score;
+  b.append(el("h2","",G.n===1?"Tebrikler, "+G.names[0]:a===c?"Berabere bitti":(a>c?G.names[0]:G.names[1])+" kazandı"));
+  const f=el("div","final");for(let k=0;k<G.n;k++){const d=el("div");d.append(el("span","",G.names[k]),el("strong","",G.score[k]+" puan"));f.append(d)}b.append(f);
+  b.append(el("h3","","İlk denemede doğru sayısı"));const t=el("table","tbl");
+  G.stat.forEach(s=>{const r=t.insertRow();r.insertCell().textContent=s.lv+". seviye: "+s.title;r.insertCell().textContent=s.first+" / "+s.n});b.append(t);
+  G.items.filter(i=>!i.done&&i.tries).forEach(i=>G.miss.push({t:i.t,ok:"Bu parça yerine yerleşmedi. "+i.h,st:G.stages[G.i].title}));
+  b.append(el("h3","",G.miss.length?"Tekrar edilecek konular":"Tekrar edilecek konu yok"));
+  if(G.miss.length){const u=el("ul","miss");G.miss.forEach(m=>{const l=el("li");l.append(el("b","",m.t),document.createTextNode(m.ok));u.append(l)});b.append(u)}
+ },[["Yeni oyun",goHome]]);
+}
+const _load=loadStage;loadStage=function(){_load();clock()};
+addEventListener("beforeunload",e=>{if(G&&!G.ended)e.preventDefault()});
+</script>
+</body>
+</html>
